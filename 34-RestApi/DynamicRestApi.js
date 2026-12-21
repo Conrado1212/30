@@ -631,25 +631,255 @@ app.post('/api/invoices/sourceLine', (req, res) => {
     }
 	
 	// Zapis SourceLine przy istniejącej linii
-    taxLine.sourceLine = {
+	const etag = crypto.randomUUID();
+	
+	 console.log('Dodano SourceLine:', objkey);
+    console.log(taxLine.sourceLine);
+    
+	
+	taxLine.sourceLine = {
         ...req.body
     };
+	
+		taxLine.sourceLineEtag = etag;
 
-    console.log('Dodano SourceLine:', objkey);
-    console.log(taxLine.sourceLine);
+		res.set('ETag', etag);
 
     return res.status(201).json({
         message: 'SourceLine została dodana',
         ParentObjkey,
-        sourceLine: taxLine.sourceLine
+        sourceLine: taxLine.sourceLine,
+		'e-tag': etag
     });
 	
 });
 
 
+//5 tax item
+
+app.post('/api/invoices/:objkey/taxitem', (req,res) =>{
+		const objkey = req.params.objkey;
+		
+		let taxLine = null;
+
+    // Szukanie SourceLine po Objkey
+    for (const invoice of invoices.values()) {
+        taxLine = invoice.taxLines?.find(
+            line => line.Objkey === objkey
+        );
+
+        if (taxLine?.sourceLine) {
+            break;
+        }
+
+        taxLine = null;
+    }
+
+    if (!taxLine) {
+        return res.status(404).json({
+            error: 'Nie znaleziono SourceLine dla Objkey'
+        });
+    }
+		
+		
+		const {
+        ParentObjkey,
+        Company,
+        TaxCode,
+        TaxPercentage,
+        TaxPercentageEditable,
+        TaxBaseCurrAmountEditable,
+        TaxCurrAmount,
+        TaxType,
+        TaxDomAmount,
+        TaxParallelAmount,
+        TaxBaseCurrAmount,
+        TaxBaseDomAmount,
+        TaxBaseParallelAmount 
+    } = req.body;
+
+	const requiredFields = [
+    'ParentObjkey',
+    'Company',
+    'TaxCode',
+    'TaxPercentage',
+    'TaxPercentageEditable',
+    'TaxBaseCurrAmountEditable',
+    'TaxCurrAmount',
+    'TaxType',
+    'TaxDomAmount',
+    'TaxParallelAmount',
+    'TaxBaseCurrAmount',
+    'TaxBaseDomAmount',
+    'TaxBaseParallelAmount'
+];
+	const missingFields = requiredFields.filter(
+        field => req.body[field] === undefined ||
+                 req.body[field] === null ||
+                 req.body[field] === ''
+    );
+
+    if (missingFields.length > 0) {
+        return res.status(400).json({
+            error: 'Brak wymaganych pól',
+            fields: missingFields
+        });
+    }
+	
+	if (ParentObjkey !== objkey) {
+        return res.status(400).json({
+            error: 'ParentObjkey musi być identyczny z Objkey'
+        });
+    }
+
+    // Zapis Tax Item
+    if (!taxLine.sourceLine.taxItems) {
+        taxLine.sourceLine.taxItems = [];
+    }
+
+    const taxItem = {
+        ...req.body,
+        Objkey: crypto.randomUUID()
+    };
+
+    taxLine.sourceLine.taxItems.push(taxItem);
+
+    console.log('Dodano Tax Item:', taxItem);
+	
+
+	
+	 return res.status(201).json({
+        message: 'Tax Item został dodany',
+		ParentObjkey,
+		taxItem
+    });
+});
+
+//6 tax item summary
+
+app.post('/api/invoices/:objkey/taxSummary', (req,res) =>{
+	const objkey = req.params.objkey;
 
 
+	let taxLine = null;
 
+    // Szukanie SourceLine po Objkey
+    for (const invoice of invoices.values()) {
+        taxLine = invoice.taxLines?.find(
+            line => line.Objkey === objkey
+        );
+
+        if (taxLine?.sourceLine) {
+            break;
+        }
+
+        taxLine = null;
+    }
+
+    if (!taxLine) {
+        return res.status(404).json({
+            error: 'Nie znaleziono SourceLine dla Objkey'
+        });
+    }
+
+	
+	const requiredFields = [
+    'ParentObjkey',
+    'ObjCreatedBy',
+    'GrossCurrAmount',
+    'NetCurrAmount',
+    'VatCurrAmount',
+    'NonDedCurrAmount',
+    'TotalTaxCurrAmount',
+    'CostCurrAmount'
+    
+];
+	const missingFields = requiredFields.filter(
+        field => req.body[field] === undefined ||
+                 req.body[field] === null ||
+                 req.body[field] === ''
+    );
+
+    if (missingFields.length > 0) {
+        return res.status(400).json({
+            error: 'Brak wymaganych pól',
+            fields: missingFields
+        });
+    }
+	
+	taxLine.taxItemSummary  = {
+        ...req.body
+    };
+	
+	
+	
+	
+	return res.status(201).json({
+        message: 'Tax Item summary dodany',
+		taxItemSummary: taxLine.taxItemSummary
+    });
+});
+
+//  7.VirtualSourceLineToSave
+app.post('/api/invoices/:objkey/VirtualSourceLineToSave', (req, res) => {
+	const objkey = req.params.objkey;
+
+	const ifMatch = req.get('If-Match')?.replace(/^"|"$/g, '')
+    .replace(/\\"/g, '');
+		
+	
+	console.log({
+    url: req.originalUrl,
+    ifMatch: JSON.stringify(req.get('If-Match')),
+    rawHeaders: req.rawHeaders
+});
+	
+
+	let taxLine = null;
+
+    // Szukanie SourceLine po Objkey
+    for (const invoice of invoices.values()) {
+        taxLine = invoice.taxLines?.find(
+            line => line.Objkey === objkey
+        );
+
+        if (taxLine?.sourceLine) {
+            break;
+        }
+
+        taxLine = null;
+    }
+
+    if (!taxLine) {
+        return res.status(404).json({
+            error: 'Nie znaleziono SourceLine dla Objkey'
+        });
+    }
+	if (!ifMatch) {
+    return res.status(428).json({
+        error: 'Brak wymaganego nagłówka If-Match'
+    });
+	}
+	
+	if (ifMatch !== taxLine.sourceLineEtag) {
+    return res.status(412).json({
+        error: 'ETag nie jest zgodny'
+    });
+}
+	
+	if(Object.keys(req.body).length !== 0){
+	return res.status(400).json({
+            error: 'Body musi być pustym obiektem'
+        
+        });
+	}
+
+	
+	return res.status(201).json({
+        message: 'Tax Item summary  saved'
+	
+    });
+})
 
 
 //8. post line
@@ -682,22 +912,47 @@ app.post('/api/invoices/:objkey/lines', (req, res) => {
     });
 });
 
-//REST na dekretacje i otrzymanie TYPu i NR PK 
+//REST na dekretacje faktury i otrzymanie TYPu i NR PK  11. Post invoice 
 
 app.post('/api/invoices/posting', (req, res) => {
 
-    const {
-        Company,
-        InvoiceId,
-        Identity,
-        SeriesId,
-        InvoiceNo,
-        VoucherDate,
-        UserGroup,
-        VoucherType,
-        AccountingYear,
-        AuthorizeForPay
-    } = req.body;
+    
+	const requiredFields = [
+    'Company',
+    'InvoiceId',
+    'Identity',
+    'SeriesId',
+    'InvoiceNo',
+    'VoucherDate',
+    'UserGroup',
+    'VoucherType',
+	'AccountingYear',
+	'AuthorizeForPay'  
+];
+
+
+	const missingFields = requiredFields.filter(
+        field => req.body[field] === undefined ||
+                 req.body[field] === null ||
+                 req.body[field] === ''
+    );
+
+    if (missingFields.length > 0) {
+        return res.status(400).json({
+            error: 'Brak wymaganych pól',
+            fields: missingFields
+        });
+    }
+	
+	const invoice = [...invoices.values()].find(
+    inv => String(inv.InvoiceId) === String(req.body.InvoiceId)
+	);
+
+	if (!invoice) {
+    return res.status(404).json({
+        error: 'Nie znaleziono faktury dla podanego InvoiceId'
+    });
+}
 
     console.log('Dekretacja faktury:', req.body);
 
@@ -705,13 +960,13 @@ app.post('/api/invoices/posting', (req, res) => {
     const voucherNo = Math.floor(10000 + Math.random() * 90000);
 
     return res.status(200).json({
-        VoucherType: VoucherType,
-        VoucherNo: voucherNo
-    });
+    VoucherType: req.body.VoucherType,
+    VoucherNo: voucherNo
+});
 });
 
 
-// Pobranie 
+// Pobranie faktury wraz z pozycjami
 app.get('/api/invoices/:objkey', (req, res) => {
 
     const objkey = req.params.objkey;
@@ -730,7 +985,11 @@ app.get('/api/invoices/:objkey', (req, res) => {
 });
 
 
-// 11. close
+
+
+
+
+// 9. Zamknięcie faktury
 app.post('/api/invoices/close', (req, res) => {
 
     const { Objkey, Identity, UpdateHeader } = req.body;
@@ -763,6 +1022,39 @@ app.post('/api/invoices/close', (req, res) => {
         value: invoiceId
     });
 });
+
+/// 10.Invoice Person Custom
+app.patch('/api/invoices/:invoiceId/person', (req, res) => {
+		
+		 const invoiceId = req.params.invoiceId;
+		 
+		  const invoice = [...invoices.values()].find(
+		  inv => String(inv.InvoiceId) === invoiceId);
+		  
+		  if (!invoice) {
+        return res.status(404).json({
+            error: 'Nie znaleziono faktury dla invoiceId'
+        });
+    }
+	
+	const { Cf_Invoice_Person } = req.body;
+	
+	
+	if (!Cf_Invoice_Person) {
+        return res.status(400).json({
+            error: 'Brak wymaganych pól: Cf_Invoice_Person'
+        });
+    }
+	
+	invoice.Cf_Invoice_Person = Cf_Invoice_Person;
+   
+		   return res.status(200).json({
+			message: "Person updated",
+			invoice
+    });
+		 
+});
+
 
 
 
