@@ -1056,7 +1056,76 @@ app.patch('/api/invoices/:invoiceId/person', (req, res) => {
 });
 
 
+//Cancel invoice 
 
+app.post('/api/cancelInvoice/:invoiceId',(req,res)=>{
+	
+	const invoiceId = req.params.invoiceId;
+
+	const ifMatch = req.get('If-Match')?.replace(/^"|"$/g, '')
+    .replace(/\\"/g, '');
+		
+	
+	console.log({
+    url: req.originalUrl,
+    ifMatch: JSON.stringify(req.get('If-Match')),
+    rawHeaders: req.rawHeaders
+});
+	 const invoice = [...invoices.values()].find(
+		  inv => String(inv.InvoiceId) === invoiceId);
+		  
+		  if (!invoice) {
+        return res.status(404).json({
+            error: 'Nie znaleziono faktury dla invoiceId'
+        });
+    }
+	
+	if (!ifMatch) {
+    return res.status(428).json({
+        error: 'Brak wymaganego nagłówka If-Match'
+    });
+	}
+	
+	if (ifMatch !== invoice.taxLines?.[0]?.sourceLineEtag) {
+    return res.status(412).json({
+        error: 'ETag nie jest zgodny'
+    });
+}
+	
+	if(req.body && Object.keys(req.body).length !== 0){
+	return res.status(400).json({
+            error: 'Body musi być pustym obiektem'
+        
+        });
+	}
+			invoice.Status = 'Canceled';
+		  return res.status(200).json({
+			message: "Invoice canceled"
+    });
+});
+
+
+//Clear virtual invoice 
+app.post('/api/clearInvoice/:objKey',(req,res)=>{
+	
+	const objKey = req.params.objKey;
+	
+	const invoice = invoices.get(objKey);
+	   
+	   
+	    if (!invoice) {
+        return res.status(404).json({
+            error: 'Nie znaleziono faktury dla Objkey'
+        });
+    }
+	   
+	  invoices.delete(objKey);
+
+    return res.status(200).json({
+        message: "Invoice cleared"
+    });
+	
+});
 
 
 
