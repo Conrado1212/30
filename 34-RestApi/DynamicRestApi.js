@@ -263,9 +263,10 @@ app.post('/:endpoint',(req,res)=>{
 app.get(`/:endpoint`,(req,res)=>{
     const {endpoint} = req.params;
     if(dynamic[endpoint]){
-        res.json(
-            dynamic[endpoint]     
-            );
+        res.json({
+            description: dynamic[endpoint].description,
+            data:dynamic[endpoint].data
+        });
         console.log(`Request Method: ${req.method} ${req.url}`);
     }else{
         res.status(404).json({ error: `Endpoint: ${endpoint} not exist`})
@@ -278,8 +279,8 @@ app.get(`/:endpoint`,(req,res)=>{
 app.get(`/:endpoint/:id`, (req,res)=>{
     const {endpoint} = req.params;
     if(dynamic[endpoint]){
-        const data = dynamic[endpoint].find(d=>d.id === parseInt(req.params.id));
-        data ? res.json(data) : res.status(404).send(`${data} not found elo`);
+        const data = dynamic[endpoint].data.find(d=>d.id === parseInt(req.params.id));
+        data ? res.json({data: data}) : res.status(404).send(`${endpoint} with this id not found`);
         console.log(`Request Method: ${req.method} ${req.url}`);
         console.log('Request Headers:', req.headers);
         req.body ==='' ? '' : console.log('Request Body:', req.body);
