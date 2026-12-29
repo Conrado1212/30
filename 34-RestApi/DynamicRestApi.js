@@ -279,8 +279,15 @@ app.get(`/:endpoint`,(req,res)=>{
 app.get(`/:endpoint/:id`, (req,res)=>{
     const {endpoint} = req.params;
     if(dynamic[endpoint]){
-        const data = dynamic[endpoint].data.find(d=>d.id === parseInt(req.params.id));
-        data ? res.json({data: data}) : res.status(404).send(`${endpoint} with this id not found`);
+        const parsedID = Number(req.params.id);
+        if(!Number.isInteger(parsedID) || parsedID <= 0){
+            //sprawdzenie formatu
+            return res.status(400).json({ error: "Invalid ID format."});
+        }
+
+        const data = dynamic[endpoint].data.find(d=>d.id === parsedID);
+
+        data ? res.json({data: data}) : res.status(404).send(`${endpoint} with id ${parsedID} not found`);
         console.log(`Request Method: ${req.method} ${req.url}`);
         console.log('Request Headers:', req.headers);
         req.body ==='' ? '' : console.log('Request Body:', req.body);
