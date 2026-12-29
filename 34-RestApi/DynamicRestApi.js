@@ -24,7 +24,7 @@ const dynamic ={};
 //endpointy, tablica przechowującą nazwy endpointów.
 //const endpoints =[];
 //id
-let id = 1;
+//let id = 1;
 //tworzenie nowego endpointu 
 app.post('/new', (req,res)=>{
     
@@ -40,7 +40,6 @@ app.post('/new', (req,res)=>{
     //    // endpoints.push(endpoint);
     // }
 
-
     if(dynamic[endpoint]){
        return res.status(409).json({
            error: `Endpoint ${endpoint} already exists`
@@ -49,14 +48,11 @@ app.post('/new', (req,res)=>{
     }else{
         dynamic[endpoint] = {
             description: description || "",
-            data: [] 
+            data: [],
+            lastId: null
         };
     }
-
-
-
-    //id ++
-    //id++;
+    let id = 1;
     //dodanie id oraz danych do stworzonego endpointu
     const newID = {
         id:id,
@@ -64,14 +60,15 @@ app.post('/new', (req,res)=>{
         ...data
     }
     dynamic[endpoint].data.push(newID);
+    dynamic[endpoint].lastId = id;
     //dynamiczne logowanie endpointow 
-     if(Object.keys(dynamic).length >0){
-        Object.entries(dynamic).forEach(([endpoint, data])=>{
-            console.log(`Endpoint :${endpoint}, data:`, data )
-        });
-     }else{
-        console.log('Empty dynamic');
-     }
+    //  if(Object.keys(dynamic).length >0){
+    //     Object.entries(dynamic).forEach(([endpoint, data])=>{
+    //         console.log(`Endpoint :${endpoint}, data:`, data )
+    //     });
+    //  }else{
+    //     console.log('Empty dynamic');
+    //  }
     //zwrotka co stworzone 
     res.json({ 
         endpointName: `${endpoint}`,
@@ -85,7 +82,7 @@ app.post('/new', (req,res)=>{
  console.log(`${endpoint}`, dynamic[endpoint]);
 });
 
-//susuniecie dane endpointu przykladowo usawam caly endpoint test z raportow 
+//usuniecie dane endpointu przykladowo usawam caly endpoint test z raportow 
 app.delete(`/del/:endpointName`, (req,res)=>{
     const {endpointName} = req.params;
     if(dynamic[endpointName]){
@@ -146,9 +143,9 @@ app.patch(`/upd/:endpointName`, (req,res)=>{
     console.log("Endpoint name:", endpointName);
 
     if(!dynamic[endpointName]){
-return res.status(404).json({
+        return res.status(404).json({
     error: `Endpoint ${endpointName} not found`
-})
+        })
     }
 
     const blueprint = Array.isArray(req.body) ? req.body[0] : req.body;
@@ -187,9 +184,6 @@ const statusy =[{
 },
 {
     path: '/401unauthorized', status: 401, body:{error : "unauthorized"}
-},
-{
-    path: '/403forbidden', status: 403, body:{error : "forbidden"}
 },
 {
     path: '/403forbidden', status: 403, body:{error : "forbidden"}
@@ -248,9 +242,13 @@ app.post('/:endpoint',(req,res)=>{
     if(!dynamic[endpoint]){
      return   res.status(404).json({ error: `Endpoint: ${endpoint} not exist`})
     }
-       id++;
+    dynamic[endpoint].lastId++;
+       //id++;
+    //    Math.max(...dynamic[endpoint]?.data.map(d =>{
+    //     return d.id
+    //      }))
        const newData = {
-           id: id,
+           id: dynamic[endpoint].lastId,
            ...req.body
        };
        dynamic[endpoint].data.push(newData);
@@ -265,7 +263,9 @@ app.post('/:endpoint',(req,res)=>{
 app.get(`/:endpoint`,(req,res)=>{
     const {endpoint} = req.params;
     if(dynamic[endpoint]){
-        res.json(dynamic[endpoint]);
+        res.json(
+            dynamic[endpoint]     
+            );
         console.log(`Request Method: ${req.method} ${req.url}`);
     }else{
         res.status(404).json({ error: `Endpoint: ${endpoint} not exist`})
@@ -299,10 +299,10 @@ app.delete(`/:endpoint/:id`,(req,res)=>{
             return res.status(400).json({ error: "Invalid ID format."});
         }
         //startowa dlugosc 
-            const startLength = dynamic[endpoint].length;
-            dynamic[endpoint] = dynamic[endpoint].filter(e=>e.id !==parsedID);
+            const startLength = dynamic[endpoint].data.length;
+            dynamic[endpoint].data = dynamic[endpoint].data.filter(e=>e.id !==parsedID);
         //jesli id nie znalezione 
-            if(dynamic[endpoint].length === startLength){
+            if(dynamic[endpoint].data.length === startLength){
                 return res.status(404).json({ error: `Item with ID: ${id} not found in endpoint: ${endpoint}.` });
             }
             console.log(`Request Method: ${req.method} ${req.url}`);
@@ -1127,10 +1127,79 @@ app.post('/api/clearInvoice/:objKey',(req,res)=>{
 	
 });
 
+app.get('/api/download.zip', (req, res) => {
+    const files = [
+      { name: 'binTest.pdf', path: path.join(__dirname, 'file', 'binTest.pdf') },
+      { name: 'testkk.pdf',   path: path.join(__dirname, 'file', 'testkk.pdf') }
+    ];
+  
+      for(const f of files){
+          if(!fs.existsSync(f.path)){
+              return res.status(404).send(`Brak pliku: ${f.name} path: ${f.path}`);
+      }
+      }
+  
+  
+  
+    res.setHeader('Content-Type', 'application/zip');
+    res.setHeader('Content-Disposition', 'attachment; filename="attachments.zip"');
+  
+    const archive = archiver('zip', {
+        zlib: {
+            level: 9 
+            } 
+            });
+    archive.pipe(res);
+    files.forEach(f => archive.file(f.path, { name: f.name }));
+   const ddd = archive.finalize();
+    res.send(ddd);
+    });
 
 
+    app.post("/places/autocomplete", (req, res) => {
 
-
+        //console.log("Request:");
+        
+        //console.log(JSON.stringify(req.body, null, 2));
+        
+         const input = (req.body.input || "").toLowerCase();
+        
+         
+        
+        if (input.includes("münchen") || input.includes("nabas")) {
+        
+        return res.json({
+        
+        suggestions: [
+        
+        {
+        
+        placePrediction: {
+        
+        place: "places/EjVHcm_Dny10YWhcy1TdHJhw59ILCBNw7xuY2hlbi1Ud...",
+        
+        placeId: "EjVHcm_Dny10YWhcy1TdHJhw59ILCBNw7xuY2hlbi1Ud...",
+        
+        text: {
+        
+        text: "Groß-Nabas-Straße, München-Trudering-Riem, Germany"
+        
+        }
+        
+        }
+        
+        }
+        
+        ]
+        
+        });
+        }
+        return res.json({suggestions:[]
+        });
+        
+         
+        });
+        
 
 
     app.listen(port, "0.0.0.0", () => {
