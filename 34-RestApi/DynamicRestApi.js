@@ -301,8 +301,8 @@ app.delete(`/:endpoint/:id`,(req,res)=>{
     const {endpoint,id} = req.params;
     if(dynamic[endpoint]){
         //parsowanie id na liczbe
-        const parsedID = parseInt(id);
-        if(isNaN(parsedID)){
+        const parsedID = Number(req.params.id);
+        if(!Number.isInteger(parsedID) || parsedID <= 0){
             //sprawdzenie formatu
             return res.status(400).json({ error: "Invalid ID format."});
         }
