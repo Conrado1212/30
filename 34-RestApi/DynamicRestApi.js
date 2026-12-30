@@ -322,20 +322,20 @@ app.delete(`/:endpoint/:id`,(req,res)=>{
 });
 
 
-    app.put(`/:endpoint//:id`, (req,res)=>{
-        const {endpoint} = req.params;
+    app.put(`/:endpoint/:id`, (req,res)=>{
+        const {endpoint,id} = req.params;
         //parsowanie
-        const parsedID = parseInt(id);
+        const parsedID = Number(req.params.id);
         //sprawdzenie czy istnieje 
         if(!dynamic[endpoint]){
             res.status(404).json({ error: `Endpoint: ${endpoint} not exist`})
         }
-        if(isNaN(parsedID)){
+        if(!Number.isInteger(parsedID) || parsedID <= 0){
                 //sprawdzenie formatu
                 return res.status(400).json({ error: "Invalid ID format."});
         }
         //szukanie elementu 
-        const dynamicEnd =  dynamic[endpoint].findIndex(e =>e.id === parsedID);
+        const dynamicEnd =  dynamic[endpoint].data.findIndex(e =>e.id === parsedID);
         //jesli nie istnieje 
        if(dynamicEnd === -1){
            return res.status(404).json({error: `Item with id: ${id} not found for endpoint ${endpoint}`})
