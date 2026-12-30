@@ -277,14 +277,18 @@ app.get(`/:endpoint`,(req,res)=>{
 
 //zwrotka po id z danego endpointu 
 app.get(`/:endpoint/:id`, (req,res)=>{
-    const {endpoint} = req.params;
+    const {endpoint,id} = req.params;
     if(dynamic[endpoint]){
-        const parsedID = Number(req.params.id);
-        if(!Number.isInteger(parsedID) || parsedID <= 0){
-            //sprawdzenie formatu
+        
+       // const parsedID = Number(req.params.id);
+        const parsedID = validateId(id);
+        // if(!Number.isInteger(parsedID) || parsedID <= 0){
+        //     //sprawdzenie formatu
+        //     return res.status(400).json({ error: "Invalid ID format."});
+        // }
+        if(parsedID === null){
             return res.status(400).json({ error: "Invalid ID format."});
         }
-
         const data = dynamic[endpoint].data.find(d=>d.id === parsedID);
 
         data ? res.json({data: data}) : res.status(404).send(`${endpoint} with id ${parsedID} not found`);
@@ -354,6 +358,16 @@ app.delete(`/:endpoint/:id`,(req,res)=>{
 
   
 
+function validateId(id){
+    const parsedID = Number(id);
+    if(!Number.isInteger(parsedID) || parsedID <= 0){
+        //sprawdzenie formatu
+        return null;
+    }
+    return parsedID;
+}
+
+//validateId(null)
 /// ifs symulation 
 
 const invoices = new Map();
