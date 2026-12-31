@@ -3,6 +3,7 @@ const cors = require("cors");
 const port = process.env.PORT || 3000;
 const app = express();
 const path = require('path');
+const { isDataView } = require("util/types");
 
 
 app.use(cors());
@@ -99,7 +100,6 @@ app.delete(`/del/:endpointName`, (req,res)=>{
 
 
 function mergeWithBlueprint(data, blueprint) {
-    
     if (Array.isArray(blueprint)) {
       const model = blueprint[0];
       if (Array.isArray(data)) {
@@ -108,10 +108,16 @@ function mergeWithBlueprint(data, blueprint) {
         return mergeWithBlueprint(data, model);
       }
     }
-  
-  
+    let id;
+    let isId = false;
     if (typeof blueprint === "object" && blueprint !== null) {
       let newData = {};
+      if(data && typeof data === 'object'){
+        if(Object.hasOwn(data, "id")){
+            id = data.id;
+            isId = true;
+        }
+    }
       for (const key in blueprint) {
         if (blueprint.hasOwnProperty(key)) {
           
@@ -119,18 +125,16 @@ function mergeWithBlueprint(data, blueprint) {
           newData[key] = mergeWithBlueprint(originalVal, blueprint[key]);
         }
       }
+      if(isId){
+        newData.id = id;
+      }
+      
       return newData;
     }
   
    
     return data !== undefined ? data : blueprint;
   }
-
-
-
-
-
-
 
 app.patch(`/upd/:endpointName`, (req,res)=>{
 
