@@ -138,7 +138,6 @@ app.patch(`/upd/:endpointName`, (req,res)=>{
 
     const {endpointName} = req.params;
    
-
     console.log("Dynamic object:", dynamic);
     console.log("Endpoint name:", endpointName);
 
@@ -150,14 +149,13 @@ app.patch(`/upd/:endpointName`, (req,res)=>{
 
     const blueprint = Array.isArray(req.body) ? req.body[0] : req.body;
 
-
-
     console.log("Blueprint:", blueprint);
 
-  
-  const updatedData = Array.isArray(dynamic[endpointName].data)
-    ? dynamic[endpointName].data.map(item => mergeWithBlueprint(item, blueprint))
-    : mergeWithBlueprint(dynamic[endpointName], blueprint);
+ // const updatedData = Array.isArray(dynamic[endpointName].data)
+  //  ? dynamic[endpointName].data.map(item => mergeWithBlueprint(item, blueprint))
+ //   : mergeWithBlueprint(dynamic[endpointName], blueprint);
+
+    const updatedData =  dynamic[endpointName].data.map(item => mergeWithBlueprint(item, blueprint));
 
   console.log("Updated Data:", updatedData);
   dynamic[endpointName].data = updatedData;
