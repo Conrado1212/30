@@ -155,16 +155,16 @@ app.patch(`/upd/:endpointName`, (req,res)=>{
     console.log("Blueprint:", blueprint);
 
   
-  const updatedData = Array.isArray(dynamic[endpointName])
-    ? dynamic[endpointName].map(item => mergeWithBlueprint(item, blueprint))
+  const updatedData = Array.isArray(dynamic[endpointName].data)
+    ? dynamic[endpointName].data.map(item => mergeWithBlueprint(item, blueprint))
     : mergeWithBlueprint(dynamic[endpointName], blueprint);
 
   console.log("Updated Data:", updatedData);
-  dynamic[endpointName] = updatedData;
+  dynamic[endpointName].data = updatedData;
 
     res.json({
         message: `Endpoint ${endpointName} updated successfully`,
-        data: dynamic[endpointName]
+        data: dynamic[endpointName].data
     })
 });
   //statusy
