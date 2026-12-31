@@ -280,12 +280,8 @@ app.get(`/:endpoint/:id`, (req,res)=>{
     const {endpoint,id} = req.params;
     if(dynamic[endpoint]){
         
-       // const parsedID = Number(req.params.id);
         const parsedID = validateId(id);
-        // if(!Number.isInteger(parsedID) || parsedID <= 0){
-        //     //sprawdzenie formatu
-        //     return res.status(400).json({ error: "Invalid ID format."});
-        // }
+        
         if(parsedID === null){
             return res.status(400).json({ error: "Invalid ID format."});
         }
@@ -305,9 +301,8 @@ app.delete(`/:endpoint/:id`,(req,res)=>{
     const {endpoint,id} = req.params;
     if(dynamic[endpoint]){
         //parsowanie id na liczbe
-        const parsedID = Number(req.params.id);
-        if(!Number.isInteger(parsedID) || parsedID <= 0){
-            //sprawdzenie formatu
+        const parsedID = validateId(id);
+        if(parsedID === null){
             return res.status(400).json({ error: "Invalid ID format."});
         }
         //startowa dlugosc 
@@ -329,14 +324,13 @@ app.delete(`/:endpoint/:id`,(req,res)=>{
     app.put(`/:endpoint/:id`, (req,res)=>{
         const {endpoint,id} = req.params;
         //parsowanie
-        const parsedID = Number(req.params.id);
         //sprawdzenie czy istnieje 
         if(!dynamic[endpoint]){
             res.status(404).json({ error: `Endpoint: ${endpoint} not exist`})
         }
-        if(!Number.isInteger(parsedID) || parsedID <= 0){
-                //sprawdzenie formatu
-                return res.status(400).json({ error: "Invalid ID format."});
+        const parsedID = validateId(id);
+        if(parsedID === null){
+            return res.status(400).json({ error: "Invalid ID format."});
         }
         //szukanie elementu 
         const dynamicEnd =  dynamic[endpoint].data.findIndex(e =>e.id === parsedID);
