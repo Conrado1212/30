@@ -109,26 +109,23 @@ function mergeWithBlueprint(data, blueprint) {
       }
     }
     let id;
-    let isId = false;
+ 
     if (typeof blueprint === "object" && blueprint !== null) {
       let newData = {};
       if(data && typeof data === 'object'){
         if(Object.hasOwn(data, "id")){
             id = data.id;
-            isId = true;
+           
+            newData.id = id;
         }
     }
       for (const key in blueprint) {
-        if (blueprint.hasOwnProperty(key)) {
-          
-          const originalVal = data && data.hasOwnProperty(key) ? data[key] : undefined;
+    
+          if(Object.hasOwn(blueprint,key)){
+          const originalVal = data && Object.hasOwn(data,key) ? data[key] : undefined;
           newData[key] = mergeWithBlueprint(originalVal, blueprint[key]);
         }
-      }
-      if(isId){
-        newData.id = id;
-      }
-      
+      } 
       return newData;
     }
   
