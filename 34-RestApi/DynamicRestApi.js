@@ -147,14 +147,23 @@ app.patch(`/upd/:endpointName`, (req,res)=>{
     error: `Endpoint ${endpointName} not found`
         })
     }
-
+    if(!req.body || Object.keys(req.body).length === 0){
+        return res.status(400).json({
+            error: `Request body is missing or empty `
+                })
+    }
     const blueprint = Array.isArray(req.body) ? req.body[0] : req.body;
 
     console.log("Blueprint:", blueprint);
 
- // const updatedData = Array.isArray(dynamic[endpointName].data)
-  //  ? dynamic[endpointName].data.map(item => mergeWithBlueprint(item, blueprint))
- //   : mergeWithBlueprint(dynamic[endpointName], blueprint);
+    if(!blueprint || typeof blueprint !== 'object' || Array.isArray(blueprint) || Object.keys(blueprint).length === 0){
+        return res.status(400).json({
+            error: `Request body is missing or empty `
+                })
+    }
+  //const updatedData = Array.isArray(dynamic[endpointName].data)
+ //   ? dynamic[endpointName].data.map(item => mergeWithBlueprint(item, blueprint))
+  //  : mergeWithBlueprint(dynamic[endpointName], blueprint);
 
     const updatedData =  dynamic[endpointName].data.map(item => mergeWithBlueprint(item, blueprint));
 
