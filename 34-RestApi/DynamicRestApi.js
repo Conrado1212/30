@@ -6,6 +6,7 @@ const path = require('path');
 const { isDataView } = require("util/types");
 
 const validateId = require('./utils/validateId.js');
+const validateBody = require('./utils/validateBody.js');
 
 
 app.use(cors());
@@ -149,20 +150,31 @@ app.patch(`/upd/:endpointName`, (req,res)=>{
     error: `Endpoint ${endpointName} not found`
         })
     }
-    if(!req.body || Object.keys(req.body).length === 0){
-        return res.status(400).json({
-            error: `Request body is missing or empty `
-                })
-    }
+  //  if(validateBody(req.body)){
+  //      return res.status(400).json({
+   //         error: `Request body is missing or empty `
+  //              });
+  //  }
+   // if(!req.body || Object.keys(req.body).length === 0){
+   //     return res.status(400).json({
+    //        error: `Request body is missing or empty `
+   //             });
+  //  }
     const blueprint = Array.isArray(req.body) ? req.body[0] : req.body;
 
     console.log("Blueprint:", blueprint);
 
-    if(!blueprint || typeof blueprint !== 'object' || Array.isArray(blueprint) || Object.keys(blueprint).length === 0){
+ //   if(!blueprint || typeof blueprint !== 'object' || Array.isArray(blueprint) || Object.keys(blueprint).length === 0){
+  //      return res.status(400).json({
+  //          error: `Request body is missing or empty `
+   //             })
+   // }
+    if(!validateBody(blueprint)){
         return res.status(400).json({
             error: `Request body is missing or empty `
-                })
+                });
     }
+
   //const updatedData = Array.isArray(dynamic[endpointName].data)
  //   ? dynamic[endpointName].data.map(item => mergeWithBlueprint(item, blueprint))
   //  : mergeWithBlueprint(dynamic[endpointName], blueprint);
@@ -349,12 +361,16 @@ app.delete(`/:endpoint/:id`,(req,res)=>{
        if(dynamicEnd === -1){
            return res.status(404).json({error: `Item with id: ${id} not found for endpoint ${endpoint}`})
        }
-
-       if(!req.body || typeof req.body !== 'object' || Array.isArray(req.body) || Object.keys(req.body).length === 0){
+       if(!validateBody(req.body)){
         return res.status(400).json({
             error: `Request body is missing or empty `
                 })
-         }
+       }
+    //    if(!req.body || typeof req.body !== 'object' || Array.isArray(req.body) || Object.keys(req.body).length === 0){
+    //     return res.status(400).json({
+    //         error: `Request body is missing or empty `
+    //             })
+    //      }
         
        //aktualizacja na podstawie danych body
        dynamic[endpoint].data[dynamicEnd] = {
