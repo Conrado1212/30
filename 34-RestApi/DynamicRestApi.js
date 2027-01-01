@@ -5,6 +5,8 @@ const app = express();
 const path = require('path');
 const { isDataView } = require("util/types");
 
+const validateId = require('./utils/validateId.js');
+
 
 app.use(cors());
 app.use(express.json());
@@ -369,14 +371,14 @@ app.delete(`/:endpoint/:id`,(req,res)=>{
 
   
 
-function validateId(id){
-    const parsedID = Number(id);
-    if(!Number.isInteger(parsedID) || parsedID <= 0){
-        //sprawdzenie formatu
-        return null;
-    }
-    return parsedID;
-}
+// function validateId(id){
+//     const parsedID = Number(id);
+//     if(!Number.isInteger(parsedID) || parsedID <= 0){
+//         //sprawdzenie formatu
+//         return null;
+//     }
+//     return parsedID;
+// }
 
 //validateId(null)
 /// ifs symulation 
