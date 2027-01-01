@@ -334,7 +334,7 @@ app.delete(`/:endpoint/:id`,(req,res)=>{
         //parsowanie
         //sprawdzenie czy istnieje 
         if(!dynamic[endpoint]){
-            res.status(404).json({ error: `Endpoint: ${endpoint} not exist`})
+            return res.status(404).json({ error: `Endpoint: ${endpoint} not exist`})
         }
         const parsedID = validateId(id);
         if(parsedID === null){
@@ -342,19 +342,28 @@ app.delete(`/:endpoint/:id`,(req,res)=>{
         }
         //szukanie elementu 
         const dynamicEnd =  dynamic[endpoint].data.findIndex(e =>e.id === parsedID);
+        console.log(dynamicEnd);
         //jesli nie istnieje 
        if(dynamicEnd === -1){
            return res.status(404).json({error: `Item with id: ${id} not found for endpoint ${endpoint}`})
        }
-       //aktualizacja na podstawie danych body
-       dynamic[endpoint][dynamicEnd] = {
-           ...dynamic[endpoint][dynamicEnd],
-           ...req.body
-       };
 
+       if(!req.body || typeof req.body !== 'object' || Array.isArray(req.body) || Object.keys(req.body).length === 0){
+        return res.status(400).json({
+            error: `Request body is missing or empty `
+                })
+         }
+        
+       //aktualizacja na podstawie danych body
+       dynamic[endpoint].data[dynamicEnd] = {
+           //...dynamic[endpoint].data[dynamicEnd],
+           ...req.body,
+           id: parsedID
+       };
+       
        console.log(`Request Method: ${req.method} ${req.url}`);
 
-       return res.json({message: `Item withid :${id} in endpoint ${endpoint} has been updated`, updatedItem: dynamic[endpoint][dynamicEnd]});
+       return res.json({message: `Item with id :${id} in endpoint ${endpoint} has been updated`, updatedItem: dynamic[endpoint].data[dynamicEnd]});
 
     });
 
